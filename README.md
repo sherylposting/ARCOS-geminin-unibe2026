@@ -1,6 +1,6 @@
 ## dijkstra.ipynb and layer_counting.py
 
-<img src="output-plots/dijkstra/ce_10-small3.gif" alt="alt text" width="300">
+<img src="output-plots/dijkstra/ce_10-small3.gif" alt="alt text" width="500">
 
 0. At the beginning:
     - Join the `'cl_id'` column from `df_ce_filt` to the full raw arcos dataframe (`df_arcos_data`) so that we can work with one all-purpose object for the whole analysis. This provides `cl_id` only for points which passed the eps, min neighbors, duration thresholds from the earlier ARCOS run.
@@ -51,8 +51,8 @@
 
 ## sim-clusters.ipynb
 
-<img src="output-plots/sim-clusters/sim-linear_3x10.gif" alt="alt text" width="300">
-<img src="output-plots/sim-clusters/sim-radial_15x15-4.gif" alt="alt text" width="300">
+<img src="output-plots/sim-clusters/sim-linear_3x10.gif" alt="alt text" width="500">
+<img src="output-plots/sim-clusters/sim-radial_15x15-4.gif" alt="alt text" width="500">
 
 Part 1 simulates a linear wave moving left to right. Part 2 simulates a radial wave expanding from some pre-defined "wave_origins" cell coordinates and pauses after some real distance radius is travelled.
 
