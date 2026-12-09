@@ -14,7 +14,7 @@
     - We also get `tri.vertex_neighbor_vertices` which provides the graph in a compressed format, `indptr` marks where each vertexes neighbors begin and end, `indices` stores the neighboring vertex numbers. Ex. the neighbors of vertex 'i' are `indices[indptr[i]:indptr[i+1]]`. So it's a neighbors matrix for each point, aka the "adjacency matrix"
     - Convert that into our "adjacency matrix" `adj`, which is some `csr_matrix` object which Scipy dijkstra accepts.
     - Omit giga-long edges like at the borders of the image (>`max_dist`)
-    - If `ce_only=True`, omit from the matrix any points which do not have `cl_id` belonging to the user-defined `picked_cl_id`. So Dijkstra will not see those in the graph at all, only cells which had participated in the `cl_id` at some point. But basically it sees the whole graph of any point who participated in the `cl_id`, and gets their coordinates at that `t`. This also naturally restricts it to binarized cells only.
+    - If `ce_only=True`, omit from the matrix any points which do not have `cl_id` belonging to the user-defined `picked_cl_id`. So Dijkstra will not see those in the graph at all, only cells which had participated in the `cl_id` at some point. But basically it sees the whole graph of any point who participated in the `cl_id`, and gets their coordinates at that `t`.
         - NOTE: this means that it will search everyone who ever belonged to the event, even if they are off
         - NOTE: if the cells turn off in such a way that it breaks off part of the graph and some cells are no longer reachable by an edge, dijkstra will not see them and will not count them. To prevent this, this is why I have it counting all cells who ever belonged to the event even if they turned off
 
