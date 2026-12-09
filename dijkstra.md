@@ -39,3 +39,5 @@
         2. graph the CE at its largest extent -> 
         3. run an unrestricted dijkstra search once just to estimate how far it goes -> 
         4. properly run dijkstra on all frames with an n_layers based on that estimate, maybe +3 or something just to make sure we are safe
+
+![alt text](output-plots/dijkstra/flowchart-1.jpg)
