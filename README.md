@@ -2,21 +2,23 @@
 
 <img src="output-plots/dijkstra/ce_10-small3.gif" alt="alt text" width="500">
 
+Make a Delaunay triangulation mesh across ARCOS coordinates, trim the graph into cells participating in a CE, and run an unweighted Dijkstra search to count all graph edges as neighbor distance from your "core cells" (counting layers of wave reach). This is appended as a "layer" column on the ARCOS dataframe, assigned to every xyt coordinate that participated in a CE.
+
 0. At the beginning:
     - Join the `'cl_id'` column from `df_ce_filt` to the full raw arcos dataframe (`df_arcos_data`) so that we can work with one all-purpose object for the whole analysis. This provides `cl_id` only for points which passed the eps, min neighbors, duration thresholds from the earlier ARCOS run.
     - Run the triangulation for just one frame
-    - Run `plot_tri` just to see the track ids on that frame, so you can choose which track ids to plot later
+    - Run `plot_tri` just to see the track ids on that frame, so you can choose which track ids to plot later. This is optional as you could choose to blindly set the first t of every CE as the core cells instead.
 
-1. Feed it the full raw arcos dataframe (`df_arcos_data`). The relevant columns are: 't', 'x', 'y', 'track_id', 'cnr.bin', optionally 'cl_id'
+1. Feed it the full raw arcos dataframe (`df_arcos_data`). The relevant columns are: 't', 'x', 'y', 'track_id', 'cnr.bin', optionally 'cl_id'. You also have to provide a `picked_track` which is a list of track ids that you define as your core cells.
 2. For loop - subset one t, only one frame at a time: `df_arcos_frame`
 3. Preprocessing in `dijkstra_per_frame()`:
     - Runs Scipy `Delaunay()` on ALL xy arcos coordinates in the image to create a triangulation mesh. This is the input graph needed to run Dijkstra. This also produces a new `vertex_id` column which is arbitrarily assigned with each triangulation for every frame. It needs to be done on ALL cells, if you just run it on cells belonging to the cluster then the mesh will be all messed up
     - We also get `tri.vertex_neighbor_vertices` which provides the graph in a compressed format, `indptr` marks where each vertexes neighbors begin and end, `indices` stores the neighboring vertex numbers. Ex. the neighbors of vertex 'i' are `indices[indptr[i]:indptr[i+1]]`. So it's a neighbors matrix for each point, aka the "adjacency matrix"
-    - Convert that into our "adjacency matrix" `adj`, which is some `csr_matrix` object which Scipy dijkstra accepts.
-    - Omit giga-long edges like at the borders of the image (>`max_dist`)
-    - If `ce_only=True`, omit from the matrix any points which do not have `cl_id` belonging to the user-defined `picked_cl_id`. So Dijkstra will not see those in the graph at all, only cells which had participated in the `cl_id` at some point. But basically it sees the whole graph of any point who participated in the `cl_id`, and gets their coordinates at that `t`.
+    - Convert our "adjacency matrix" into some `csr_matrix` object which Scipy dijkstra accepts. The adjacency matrix will now be named `adj`.
+    - Trimming `adj` prior to the Dijkstra search is important. Omit giga-long edges like at the borders of the image (>`max_dist`, which you need to guess on your own with a scale bar)
+    - If `ce_only=True` (recommended), omit from the matrix any points which do not have `cl_id` belonging to the user-defined `picked_cl_id`. So Dijkstra will not see those in the graph at all, only cells which had participated in the CE at some point. But basically it checks the arcos df for any point who ever participated in the `cl_id`, gets their `track_id`, and gets the coordinates of those ids at that `t`.
         - NOTE: this means that it will search everyone who ever belonged to the event, even if they are off
-        - NOTE: if the cells turn off in such a way that it breaks off part of the graph and some cells are no longer reachable by an edge, dijkstra will not see them and will not count them. To prevent this, this is why I have it counting all cells who ever belonged to the event even if they turned off
+        - NOTE: if the cells turn off in such a way that it breaks off part of the graph and some cells are no longer reachable by an edge, dijkstra will not see them and will not count them. To try to prevent this, this is why I have it counting all cells who ever belonged to the event even if they turned off. But it is still a potential problem
 
         Hypothetical example at the tail end of a CE (where if we didn't use the full graph, we would lose some real data of cells cut off by an intermediate cell that turned off):
 
@@ -33,7 +35,7 @@
     - We can also decide `n_layers` to omit further searching beyond nodes which have already hit a maximum n distance, which saves time
     - Uses "priority queue" or something
     - https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.csgraph.dijkstra.html
-5. Anyway the gist is that each arcos point will be assigned a "layer" count, indicating its distance in n-neighbors traversed. This gets neatly joined into the original `df_arcos_frame` along the `vertex_id`. So the final output object is `tri` which is the full triangulation on all xy points, and `tri_df` which is `df_arcos_frame` with a new `'layer'` column attached
+5. Anyway the gist is that each arcos point will be assigned a "layer" count, indicating its distance in edges traversed. This gets neatly joined into the original `df_arcos_frame` along the `vertex_id`. So the final output object is `tri` which is the full triangulation on all xy points, and `tri_df` which is `df_arcos_frame` with a new `'layer'` column attached. Note that this outputs a small arcos df for just one frame. At the end of the notebook there are functions that can run it across all frames and all CEs.
 6. Output: you can take `tri_df['layer'].max()` for each t to get the "wave reach" at that t
 
 ### Questions / todos:
