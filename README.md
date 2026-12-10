@@ -2,7 +2,7 @@
 
 <img src="output-plots/dijkstra/ce_10-small3.gif" alt="alt text" width="500">
 
-Make a Delaunay triangulation mesh across ARCOS coordinates, trim the graph into cells participating in a CE, and run an unweighted Dijkstra search to count all graph edges as neighbor distance from your "core cells" (counting layers of wave reach). This is appended as a "layer" column on the ARCOS dataframe, assigned to every xyt coordinate that participated in a CE.
+We make a Delaunay triangulation mesh across all ARCOS coordinates, trim the graph down to cells who participated in a cluster event, and run an unweighted Dijkstra search to count all graph edges as neighbor distance from your "core cells". This counts the "wave reach" or "layers" of cells traversed by the cluster event. This is appended as a "layer" column on the ARCOS dataframe, assigned to every xyt coordinate that participated in a CE.
 
 0. At the beginning:
     - Join the `'cl_id'` column from `df_ce_filt` to the full raw arcos dataframe (`df_arcos_data`) so that we can work with one all-purpose object for the whole analysis. This provides `cl_id` only for points which passed the eps, min neighbors, duration thresholds from the earlier ARCOS run.
@@ -23,6 +23,8 @@ Make a Delaunay triangulation mesh across ARCOS coordinates, trim the graph into
         Hypothetical example at the tail end of a CE (where if we didn't use the full graph, we would lose some real data of cells cut off by an intermediate cell that turned off):
 
         <img src="output-plots/dijkstra/edgecase-1.png" alt="alt text" width="500">
+
+        - If `discard_nonbin=True` and `return_core=True` (recommended), it will remove any nonbinarized cells from the results. Returning the core means that it will include the core cells, even if they were off at that time. They are assigned a `cnr.bin=NaN`. `plot_tri()` will find any cells with NaN binarization and mark these with a ring, so that you can continue to visualize the core cells even if they have turned off.
         
 4. Actually running Scipy `dijkstra()` in `dijkstra_per_frame()`:
     - Pass in the triangulation mesh and point cloud as our graph. Create a set of all "unvisited" nodes
@@ -37,6 +39,11 @@ Make a Delaunay triangulation mesh across ARCOS coordinates, trim the graph into
     - https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.csgraph.dijkstra.html
 5. Anyway the gist is that each arcos point will be assigned a "layer" count, indicating its distance in edges traversed. This gets neatly joined into the original `df_arcos_frame` along the `vertex_id`. So the final output object is `tri` which is the full triangulation on all xy points, and `tri_df` which is `df_arcos_frame` with a new `'layer'` column attached. Note that this outputs a small arcos df for just one frame. At the end of the notebook there are functions that can run it across all frames and all CEs.
 6. Output: you can take `tri_df['layer'].max()` for each t to get the "wave reach" at that t
+
+`layer_counting.py` contains three functions:
+- `plot_tri`: main function for plotting the color coded layers, it can also be used to plot just the mesh without layers
+- `dijkstra_per_frame`: run graph trimming and Dijkstra search for a single t. If you don't provide it a `tri_objs` tuple containing `(tri, indptr, indices)` then it will calculate the triangulation itself. Creating `tri_objs` for all frames at the beginning, and passing this to the function, is recommended when doing high-throughput processing so that the entire mesh doesn't need to be recalculated for every CE.
+- `plot_adj`: given the `adj` matrix returned by `dijkstra_per_frame`, it will plot yellow lines showing you the actual search graph used by Dijkstra. It is useful for figuring out how to trim `adj` and visualize edge cases.
 
 ### Questions / todos:
 1. For most real CEs I am starting with the first t and defining that as my core cells, but ARCOS binarization is a little too strict and most times there are too many cells appearing in the first t. By eye, you can tell before ARCOS detects it that a few cells actually begin to binarize a little. 
